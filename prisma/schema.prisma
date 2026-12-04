@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// ---------------------------------------------------------------------------
+// Vendor sync. String columns that hold enums (vendor, status, kind, …) are
+// validated in app/server/domain/enums.ts — SQLite has no native enum type.
+// ---------------------------------------------------------------------------
+
+/// One queued/running/finished sync run, created by the dashboard and
+/// executed by the worker process (worker/index.ts).
+model SyncJob {
+  id          String    @id @default(cuid())
+  shop        String
+  vendor      String // fourover | sanmar
+  type        String // fetch | push | full
+  status      String    @default("queued") // queued | running | succeeded | failed | cancelled
+  options     String    @default("{}") // JSON: dryRun, force, familyKeys, limit, overwriteContent
+  total       Int       @default(0)
+  processed   Int       @default(0)
+  created     Int       @default(0)
+  updated     Int       @default(0)
+  unchanged   Int       @default(0)
+  skipped     Int       @default(0)
+  failed      Int       @default(0)
+  log         String    @default("[]") // JSON array of the last ~200 log lines
+  error       String?
+  triggeredBy String?
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  heartbeatAt DateTime?
+
+  @@index([vendor, status])
+  @@index([status, createdAt])
+}
+
+/// Vendor key -> Shopify ID. Replaces 4over-sync/data/mapping.json and
+/// sanmar/data/mapping.json, so re-syncs update products instead of duplicating.
+/// Scoped per shop: Shopify ids are only valid in the store they came from.
+model VendorMapping {
+  shop        String
+  vendor      String
+  kind        String // collection | product | variant | metaobject | file
+  externalKey String // category key, familyKey, variant key, metaobject handle, filename
+  shopifyId   String // full GID
+  parentKey   String? // variant -> its product's familyKey
+  syncedHash  String? // product: hash of the last pushed CatalogFamily
+  updatedAt   DateTime @updatedAt
+
+  @@id([shop, vendor, kind, externalKey])
+  @@index([shop, vendor, kind, parentKey])
+}
+
+/// Vendor credentials/settings entered in the dashboard. They override the same
+/// names in .env. Secret values are AES-256-GCM encrypted (app/.server/config/secretBox.ts)
+/// and are never sent back to the browser.
+model VendorSetting {
+  vendor    String
+  key       String // e.g. FOUROVER_PRIVATE_KEY, SANMAR_SFTP_PASSWORD
+  value     String // plain text for non-secret fields, "v1:…" ciphertext for secrets
+  secret    Boolean
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@id([vendor, key])
+}
+
+/// Liveness of the worker process (one row). Written every ~15 s by worker/index.ts,
+/// read by the dashboard's System health card.
+model WorkerHeartbeat {
+  id         String   @id @default("worker")
+  startedAt  DateTime
+  lastSeenAt DateTime
+  pid        Int
+}
+
+/// Blocked/rejected requests, aggregated per day and reason (no IPs, bodies or
+/// personal data). Counters instead of rows keep the table small under a flood.
+model SecurityEventDaily {
+  day    String // YYYY-MM-DD (UTC)
+  type   String // invalid_session | shop_not_allowed | staff_not_allowed | invalid_input | wrong_method
+  count  Int      @default(0)
+  lastAt DateTime
+
+  @@id([day, type])
+}
+
+/// Latest catalog snapshot pulled from the vendor (written by "fetch" jobs).
+/// The dashboard's product views read this instead of hitting vendor APIs.
+model VendorProduct {
+  vendor       String
+  familyKey    String
+  title        String
+  category     String?
+  codes        String   @default("") // searchable style numbers / product codes
+  variantCount Int
+  minPrice     Float?
+  maxPrice     Float?
+  imageUrl     String?
+  data         String // JSON CatalogFamily
+  hash         String
+  fetchedAt    DateTime
+
+  @@id([vendor, familyKey])
+  @@index([vendor, title])
+  @@index([vendor, category])
+}

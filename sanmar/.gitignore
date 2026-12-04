@@ -1,0 +1,10 @@
+.env
+node_modules/
+data/**
+!data/.gitkeep
+data/reports/**
+exports/*.csv
+!exports/.gitkeep
+*.csv
+*.txt
+*.xlsx

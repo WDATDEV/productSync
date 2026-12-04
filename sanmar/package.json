@@ -1,0 +1,37 @@
+{
+  "name": "sanmar-shopify-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Syncs SanMar apparel catalog (EPDD/SDL CSV) into Shopify as Collections and Products.",
+  "license": "ISC",
+  "type": "module",
+  "main": "src/commands/index.js",
+  "scripts": {
+    "sync": "node --max-old-space-size=8192 src/commands/index.js",
+    "sync:products": "node --max-old-space-size=8192 src/commands/index.js --products-only",
+    "sync:categories": "node src/commands/index.js --categories-only",
+    "products:details": "node src/commands/fetchProductDetails.js",
+    "products:build-catalog": "node src/commands/buildProductCatalog.js",
+    "products:export-csv": "node src/commands/exportSyncedProductsCsv.js",
+    "products:export-source-csv": "node src/commands/exportSanmarCsv.js",
+    "products:ensure-metafields": "node src/commands/ensureMetafieldSchema.js",
+    "products:backfill-pdfs": "node --max-old-space-size=8192 src/commands/backfillSpecSheets.js",
+    "products:delete-synced": "node src/commands/deleteSyncedProducts.js",
+    "products:delete-synced:confirm": "node src/commands/deleteSyncedProducts.js --confirm",
+    "inspect": "node src/tools/inspectCsv.js",
+    "inspect:data": "node src/tools/inspectCsv.js --dir data",
+    "tools:fetch": "node src/tools/fetchProduct.js",
+    "tools:images": "node src/tools/productImages.js",
+    "tools:pdfs": "node src/tools/productPdfs.js",
+    "tools:audit-images": "node src/tools/auditImages.js",
+    "tools:compare": "node src/tools/compareFiles.js",
+    "tools:probe-images": "node src/tools/probeImagePrefix.js",
+    "tools:match-4over": "node src/tools/matchFourOverTitles.js",
+    "tools:color-gaps": "node src/tools/reportColorHexGaps.js",
+    "tools:build-pantone-2024": "node src/tools/buildPantone2024Hex.js"
+  },
+  "dependencies": {
+    "chromonym": "^3.3.2",
+    "dotenv": "^16.4.5"
+  }
+}

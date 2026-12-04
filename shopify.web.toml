@@ -1,0 +1,7 @@
+name = "React Router"
+roles = ["frontend", "backend"]
+webhooks_path = "/webhooks/app/uninstalled"
+
+[commands]
+predev = "node scripts/prisma-generate-if-changed.mjs"
+dev = "node scripts/migrate-if-pending.mjs && npm exec react-router dev"

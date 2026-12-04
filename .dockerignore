@@ -1,0 +1,11 @@
+.cache
+build
+node_modules
+# Secrets and vendor data never go into the image
+.env
+.env.*
+**/.env
+4over-sync/data
+sanmar/data
+sanmar/exports
+prisma/dev.sqlite*
